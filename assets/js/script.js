@@ -225,19 +225,17 @@ function generateSmartTarget() {
         let available = [...cards].sort(() => 0.5 - Math.random());
         let selected = available.slice(0, numCards);
 
-        let expr = selected[0].value.toString();
+        const expr = [selected[0].value];
         for(let i=1; i<numCards; i++) {
             let op = ops[Math.floor(Math.random() * ops.length)];
-            expr += op + selected[i].value;
+            expr.push(op, selected[i].value);
         }
 
-        try {
-            let result = eval(expr);
-            if (Number.isInteger(result) && result > 0 && result <= 100) {
-                targetNumber = result;
-                targetFound = true;
-            }
-        } catch(e) {}
+        const result = calculate(expr);
+        if (result > 0 && result <= 100) {
+            targetNumber = result;
+            targetFound = true;
+        }
     }
 
     if(!targetFound) targetNumber = Math.floor(Math.random() * 20) + 5;
@@ -269,7 +267,7 @@ function updateScoreboard() {
         const div = document.createElement('div');
         div.className = `score-tile ${p.color}`;
         div.innerHTML = `
-            <p class="score-tile__name" title="${p.name}">${p.name}</p>
+            <p class="score-tile__name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</p>
             <p class="score-tile__value">${p.score}</p>
         `;
         UIElements.scoreboard.appendChild(div);
@@ -284,7 +282,7 @@ function renderBuzzers() {
         const btn = document.createElement('button');
         if (p.locked) {
             btn.className = 'buzzer buzzer--locked';
-            btn.innerHTML = `<i class="fa-solid fa-lock"></i> ${p.name}`;
+            btn.innerHTML = `<i class="fa-solid fa-lock"></i> ${escapeHtml(p.name)}`;
             btn.disabled = true;
         } else {
             allLocked = false;
@@ -423,16 +421,10 @@ function submitEquation() {
         eqToEval.pop();
     }
 
-    const evalStr = eqToEval.map(item => item.value).join('');
-
-    try {
-        const result = eval(evalStr);
-        if (result === targetNumber) {
-            successRound(eqToEval);
-        } else {
-            failRound();
-        }
-    } catch(e) {
+    const result = calculate(eqToEval.map(item => item.value));
+    if (result === targetNumber) {
+        successRound(eqToEval);
+    } else {
         failRound();
     }
 }
@@ -518,7 +510,7 @@ function endGame() {
             div.innerHTML = `
                 <div class="podium-row__player">
                     <span class="podium-row__medal">${medal}</span>
-                    <span class="podium-row__name">${p.name}</span>
+                    <span class="podium-row__name">${escapeHtml(p.name)}</span>
                 </div>
                 <span class="podium-row__score">${p.score} pt</span>
             `;
